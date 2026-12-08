@@ -166,6 +166,87 @@ export const deleteCourt = (id) =>
     method: "DELETE",
   });
 
+  // ---------- Phase 2A & 2B: Communities & Admin Communities ----------
+
+export const getCommunities = (sport) =>
+  request(
+    sport ? `/communities?sport=${encodeURIComponent(sport)}` : "/communities"
+  );
+
+export const getCommunityStats = () => request("/communities/stats");
+
+export const getCommunity = (id) => request(`/communities/${id}`);
+
+export const getCommunityNextEvent = (id) =>
+  request(`/communities/${id}/events/next`);
+
+export const joinCommunity = (id) =>
+  request(`/communities/${id}/members`, { method: "POST" });
+
+export const leaveCommunity = (id) =>
+  request(`/communities/${id}/members/me`, { method: "DELETE" });
+
+export const getCommunityMembers = (id) =>
+  request(`/communities/${id}/members`);
+
+export const createCommunity = (payload) =>
+  request("/communities", {
+    method: "POST",
+    body: payload,
+  });
+
+export const deleteCommunity = (id) =>
+  request(`/communities/${id}`, {
+    method: "DELETE",
+  });
+
+// ---------- Phase 2C: About & Contact ----------
+
+export const getTeamMembers = () => request("/team-members");
+
+export const getContactSubjects = () => request("/contact/subjects");
+
+export const sendContactMessage = (payload) =>
+  request("/contact/messages", {
+    method: "POST",
+    body: payload,
+  });
+
+
+  // ---------- Phase 2D & 2E: Account Extras, Advanced Profile & Admin Overview ----------
+
+export const socialAuthRequest = (provider, tokenPayload = {}) =>
+  request(`/auth/social/${encodeURIComponent(provider)}`, {
+    method: "POST",
+    body: tokenPayload,
+  });
+
+export const forgotPasswordRequest = (email) =>
+  request("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+
+export const resetPasswordRequest = ({ token, newPassword }) =>
+  request("/auth/reset-password", {
+    method: "POST",
+    body: { token, newPassword },
+  });
+
+export const changeMyPassword = ({ currentPassword, newPassword }) =>
+  request("/users/me/password", {
+    method: "PUT",
+    body: { currentPassword, newPassword },
+  });
+
+export const getMySummary = () => request("/users/me/summary");
+
+export const getMyCommunities = () => request("/users/me/communities");
+
+export const getAllBookings = () => request("/bookings");
+
+export const getAdminOverview = () => request("/admin/overview");
+
 // ---------- Mappers: backend JSON -> what the pages use ----------
 
 // Some backends send a plain list, others send { content: [...] } (Spring "Page").
@@ -292,4 +373,60 @@ export function mapUser(u) {
     phone: u.phone || u.phoneNumber || "",
     role: String(u.role || "USER").toUpperCase(),
   };
+}
+
+export function mapCommunity(c) {
+  if (!c) return null;
+  return {
+    id: c.id,
+    name: c.name || "Community",
+    sport: c.sport && typeof c.sport === "object" ? c.sport.name : c.sport || "",
+    description: c.description || "",
+    city: c.city || c.location || "",
+    memberCount:
+      c.memberCount ??
+      c.membersCount ??
+      (Array.isArray(c.members) ? c.members.length : 0),
+    isMember: Boolean(c.isMember ?? c.joined ?? false),
+    imageUrl: c.imageUrl || c.image || "",
+  };
+}
+
+export function mapCommunityEvent(ev) {
+  if (!ev) return null;
+  return {
+    id: ev.id,
+    title: ev.title || ev.name || "Upcoming Session",
+    date: ev.date || ev.eventDate || "",
+    time: shortTime(ev.startTime || ev.time || ""),
+    location: ev.location || ev.venue || "",
+  };
+}
+
+export function mapCommunityMember(m) {
+  if (!m) return null;
+  const userObj = m.user && typeof m.user === "object" ? m.user : m;
+  return {
+    id: userObj.id || m.id,
+    name: userObj.name || userObj.fullName || "Member",
+    email: userObj.email || "-",
+    joinedAt: m.joinedAt || m.createdAt || "",
+  };
+}
+
+export function mapTeamMember(m) {
+  if (!m) return null;
+  return {
+    id: m.id || m.name,
+    name: m.name || "Team Member",
+    role: m.role || m.position || "Co-Founder",
+    bio: m.bio || m.description || "",
+    avatar: m.avatarUrl || m.imageUrl || m.photo || "",
+  };
+}
+
+export function mapContactSubject(s) {
+  if (typeof s === "string") return { value: s, label: s };
+  const label = s.label || s.name || s.title || String(s.id);
+  return { value: s.code || label, label };
 }

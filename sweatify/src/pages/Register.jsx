@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { registerRequest } from "../api/api";
 import AuthShell from "../components/AuthShell";
+import SocialAuthButtons from "../components/SocialAuthButtons";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?\d{8,15}$/; // digits only, 8 to 15 long, optional + at the start
@@ -147,6 +148,8 @@ export default function Register() {
         <button type="submit" className="btn-auth orange" disabled={loading}>
           {loading ? "Creating account..." : "Create Account →"}
         </button>
+
+        <SocialAuthButtons />
       </form>
 
       <p className="auth-switch">

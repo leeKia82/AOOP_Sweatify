@@ -1,12 +1,16 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
 import {
   getCourts,
   getSports,
+  getAdminOverview,
+  getAllBookings,
   createCourt,
   updateCourt,
   deleteCourt,
   mapCourt,
+  mapBooking,
   mapSport,
   toList,
 } from "../api/api";
@@ -43,10 +47,14 @@ const EMPTY_FORM = {
 export default function AdminCourts() {
   const courtsResult = useFetch(() => getCourts(), []);
   const sportsResult = useFetch(getSports, []);
+  const overviewResult = useFetch(getAdminOverview, []);
+  const allBookingsResult = useFetch(getAllBookings, []);
 
   const courts = toList(courtsResult.data).map(mapCourt);
   const apiSports = toList(sportsResult.data).map((s) => mapSport(s).label);
   const sportOptions = apiSports.length > 0 ? apiSports : DEFAULT_SPORTS;
+  const overview = overviewResult.data || null;
+  const allBookings = toList(allBookingsResult.data).map(mapBooking);
 
   // Add / Edit dialog state
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -125,6 +133,7 @@ export default function AdminCourts() {
       setFormModalOpen(false);
       setEditingCourt(null);
       courtsResult.reload();
+      overviewResult.reload();
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -151,6 +160,7 @@ export default function AdminCourts() {
       await deleteCourt(deletingCourt.id);
       setDeletingCourt(null);
       courtsResult.reload();
+      overviewResult.reload();
     } catch (err) {
       setDeleteError(err.message);
     } finally {
@@ -169,10 +179,94 @@ export default function AdminCourts() {
           </p>
         </div>
 
-        <button type="button" className="btn btn-lime" onClick={openAddDialog}>
-          + Add Court
-        </button>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link to="/admin/communities" className="btn btn-ghost">
+            Manage Communities
+          </Link>
+          <button type="button" className="btn btn-lime" onClick={openAddDialog}>
+            + Add Court
+          </button>
+        </div>
       </div>
+
+      {/* Admin Overview Cards */}
+      {overview && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: 16,
+            marginBottom: 28,
+          }}
+        >
+          <div className="profile-card" style={{ padding: "20px 22px" }}>
+            <div
+              style={{
+                fontFamily: '"Syne", sans-serif',
+                fontSize: "1.6rem",
+                fontWeight: 800,
+                color: "var(--lime)",
+              }}
+            >
+              {overview.totalCourts ?? courts.length}
+            </div>
+            <div
+              style={{
+                fontSize: "0.78rem",
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                fontWeight: 600,
+              }}
+            >
+              Total Courts
+            </div>
+          </div>
+          <div className="profile-card" style={{ padding: "20px 22px" }}>
+            <div
+              style={{
+                fontFamily: '"Syne", sans-serif',
+                fontSize: "1.6rem",
+                fontWeight: 800,
+                color: "var(--sky)",
+              }}
+            >
+              {overview.totalBookings ?? allBookings.length}
+            </div>
+            <div
+              style={{
+                fontSize: "0.78rem",
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                fontWeight: 600,
+              }}
+            >
+              Total Bookings
+            </div>
+          </div>
+          <div className="profile-card" style={{ padding: "20px 22px" }}>
+            <div
+              style={{
+                fontFamily: '"Syne", sans-serif',
+                fontSize: "1.6rem",
+                fontWeight: 800,
+                color: "var(--teal)",
+              }}
+            >
+              {overview.totalCommunities ?? "-"}
+            </div>
+            <div
+              style={{
+                fontSize: "0.78rem",
+                color: "var(--muted)",
+                textTransform: "uppercase",
+                fontWeight: 600,
+              }}
+            >
+              Total Communities
+            </div>
+          </div>
+        </div>
+      )}
 
       {courtsResult.loading ? (
         <div className="state-box">Loading courts...</div>
@@ -240,6 +334,48 @@ export default function AdminCourts() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* All Platform Bookings */}
+      {allBookings.length > 0 && (
+        <section style={{ marginTop: 48 }}>
+          <h2
+            className="section-title"
+            style={{ fontSize: "1.5rem", marginBottom: 16 }}
+          >
+            All Platform Bookings
+          </h2>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Court</th>
+                  <th>Date & Time</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allBookings.map((b) => (
+                  <tr key={b.id}>
+                    <td>#{b.id}</td>
+                    <td>{b.courtName}</td>
+                    <td>
+                      {b.date} · {b.startTime}
+                    </td>
+                    <td>{formatCurrency(b.totalPrice)}</td>
+                    <td>
+                      <span className={`mini-badge is-${b.paymentStatus}`}>
+                        {b.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
       {/* Add / Edit Court Dialog */}

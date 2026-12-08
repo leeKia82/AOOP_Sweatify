@@ -10,6 +10,11 @@ import Booking from "./pages/Booking";
 import PaymentConfirmation from "./pages/PaymentConfirmation";
 import Profile from "./pages/Profile";
 import AdminCourts from "./pages/AdminCourts";
+import Communities from "./pages/Communities";
+import AdminCommunities from "./pages/AdminCommunities";
+import AboutContact from "./pages/AboutContact";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 // A page wrapped in <RequireAuth> can only be opened when logged in.
 // Otherwise the user is sent to /login, and after logging in comes back here.
@@ -100,6 +105,31 @@ export default function App() {
           }
         />
 
+        <Route path="/communities" element={<Communities />} />
+
+        <Route
+          path="/admin/courts"
+          element={
+            <RequireAdmin>
+              <AdminCourts />
+            </RequireAdmin>
+          }
+        />
+
+        <Route
+          path="/admin/communities"
+          element={
+            <RequireAdmin>
+              <AdminCommunities />
+            </RequireAdmin>
+          }
+        />
+
+        <Route path="/about" element={<AboutContact />} />
+        <Route path="/contact" element={<AboutContact />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+
         {/* Anything else */}
         <Route
           path="*"
@@ -108,15 +138,6 @@ export default function App() {
               title="404 - Page not found"
               text="This page does not exist."
             />
-          }
-        />
-
-        <Route
-          path="/admin/courts"
-          element={
-            <RequireAdmin>
-              <AdminCourts />
-            </RequireAdmin>
           }
         />
       </Routes>

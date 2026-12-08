@@ -8,9 +8,9 @@ const CART_COUNT = 3;
 const NAV_LINKS = [
   { label: "Home", to: "/", end: true },
   { label: "Book Court", to: "/courts" },
-  { label: "Community" },
-  { label: "About" },
-  { label: "Contact" },
+  { label: "Community", to: "/communities" },
+  { label: "About", to: "/about" },
+  { label: "Contact", to: "/contact" },
 ];
 
 export default function Navbar() {

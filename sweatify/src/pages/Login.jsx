@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { loginRequest } from "../api/api";
 import AuthShell from "../components/AuthShell";
+import SocialAuthButtons from "../components/SocialAuthButtons";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -110,11 +111,21 @@ export default function Login() {
             onChange={handleChange}
           />
           {errors.password && <p className="field-error">{errors.password}</p>}
+          <div style={{ textAlign: "right", marginTop: 8 }}>
+            <Link
+              to="/forgot-password"
+              style={{ fontSize: "0.85rem", color: "var(--sky)" }}
+            >
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
         <button type="submit" className="btn-auth" disabled={loading}>
           {loading ? "Logging in..." : "Log in →"}
         </button>
+
+        <SocialAuthButtons />
       </form>
 
       <p className="auth-switch">
