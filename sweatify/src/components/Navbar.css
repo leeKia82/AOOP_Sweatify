@@ -1,0 +1,172 @@
+/* Navbar, same look as the original Sweatify website.
+   The old CSS used the bare tag "nav { ... }". Here it is ".navbar" so it only
+   styles this one navbar. */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15, 15, 18, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+}
+
+/* Logo */
+.nav-logo {
+  font-family: "Syne", sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+}
+.nav-logo span {
+  color: var(--lime);
+}
+
+/* Links in the middle */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nav-links a,
+.nav-links span {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+/* pages that are not built yet: same look, but no hover and no click */
+.nav-links span {
+  cursor: default;
+}
+
+/* Right side: cart, buttons, burger */
+.nav-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+/* The button colors (.btn-ghost, .btn-lime) are in index.css. Only the navbar sizes are set here. */
+.nav-actions .btn-ghost {
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+.nav-actions .btn-lime {
+  padding: 8px 20px;
+  font-family: "Syne", sans-serif;
+  font-size: 0.88rem;
+}
+
+.cart-icon {
+  position: relative;
+  cursor: pointer;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border);
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: all 0.2s;
+}
+.cart-icon:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.cart-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Syne", sans-serif;
+}
+
+/* The three-line menu button (hidden on big screens) */
+.burger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 8px;
+  background: none;
+  border: none;
+}
+.burger span {
+  width: 22px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all 0.3s;
+}
+
+/* Medium screens: tighter links so everything still fits in one row */
+@media (max-width: 1200px) {
+  .nav-links a,
+  .nav-links span {
+    padding: 7px 9px;
+  }
+}
+
+/* Phones and small tablets: the links move into a dropdown opened by the burger */
+@media (max-width: 1000px) {
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 68px;
+    left: 0;
+    right: 0;
+    background: var(--darker);
+    flex-direction: column;
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .nav-links.open {
+    display: flex;
+  }
+  .burger {
+    display: flex;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 420px) {
+  .nav-actions {
+    gap: 6px;
+  }
+  .nav-actions .btn-ghost,
+  .nav-actions .btn-lime {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+  }
+  .nav-logo {
+    font-size: 1.3rem;
+  }
+}
