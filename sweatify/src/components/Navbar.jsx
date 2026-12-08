@@ -8,17 +8,15 @@ const CART_COUNT = 3;
 const NAV_LINKS = [
   { label: "Home", to: "/", end: true },
   { label: "Book Court", to: "/courts" },
-  { label: "Shop" },
   { label: "Community" },
-  { label: "Konsultasi" },
   { label: "About" },
   { label: "Contact" },
 ];
 
 export default function Navbar() {
-  const { isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false); // the dropdown menu on phones
+  const [menuOpen, setMenuOpen] = useState(false);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -27,7 +25,7 @@ export default function Navbar() {
   function handleLogout() {
     logout();
     closeMenu();
-    navigate("/"); // go back to the Home page after logging out
+    navigate("/");
   }
 
   return (
@@ -39,7 +37,6 @@ export default function Navbar() {
       <div className={`nav-links ${menuOpen ? "open" : ""}`}>
         {NAV_LINKS.map((item) =>
           item.to ? (
-            // NavLink adds the class "active" by itself on the current page
             <NavLink key={item.label} to={item.to} end={item.end} onClick={closeMenu}>
               {item.label}
             </NavLink>
@@ -58,7 +55,12 @@ export default function Navbar() {
 
         {isLoggedIn ? (
           <>
-            <Link to="/profile" className="btn btn-ghost">
+            {isAdmin && (
+              <Link to="/admin/courts" className="btn btn-ghost" onClick={closeMenu}>
+                Admin
+              </Link>
+            )}
+            <Link to="/profile" className="btn btn-ghost" onClick={closeMenu}>
               Profile
             </Link>
             <button type="button" className="btn btn-lime" onClick={handleLogout}>
@@ -76,7 +78,6 @@ export default function Navbar() {
           </>
         )}
 
-        {/* The three-line menu button, only visible on phones */}
         <button
           type="button"
           className="burger"

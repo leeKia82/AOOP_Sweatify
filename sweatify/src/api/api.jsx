@@ -123,6 +123,49 @@ export const createBooking = ({ courtId, date, startTime, durationHours }) =>
 export const createPayment = ({ bookingId, method }) =>
   request("/payments", { method: "POST", body: { bookingId, method } });
 
+// ---------- Step 5: Payment Confirmation ----------
+
+export const getBooking = (id) => request(`/bookings/${id}`);
+
+export const getPayment = (id) => request(`/payments/${id}`);
+
+// ---------- Step 6: Profile and My Bookings ----------
+
+export const getMe = () => request("/users/me");
+
+export const updateMe = ({ name, email, phone }) =>
+  request("/users/me", {
+    method: "PUT",
+    body: { name, email, phone },
+  });
+
+export const getMyBookings = () => request("/users/me/bookings");
+
+export const cancelBooking = (id) =>
+  request(`/bookings/${id}/status`, {
+    method: "PUT",
+    body: { status: "CANCELLED" },
+  });
+
+  // ---------- Step 7: Admin - Manage Courts ----------
+
+export const createCourt = (payload) =>
+  request("/courts", {
+    method: "POST",
+    body: payload,
+  });
+
+export const updateCourt = (id, payload) =>
+  request(`/courts/${id}`, {
+    method: "PUT",
+    body: payload,
+  });
+
+export const deleteCourt = (id) =>
+  request(`/courts/${id}`, {
+    method: "DELETE",
+  });
+
 // ---------- Mappers: backend JSON -> what the pages use ----------
 
 // Some backends send a plain list, others send { content: [...] } (Spring "Page").
@@ -189,5 +232,64 @@ export function mapPaymentMethod(m) {
   return {
     value: m.code || m.id || m.name,
     label: m.name || m.label || m.code,
+  };
+}
+
+export function normalizePaymentStatus(rawStatus) {
+  const s = String(rawStatus || "PENDING").toUpperCase();
+  if (["PAID", "SUCCESS", "SUCCESSFUL", "SETTLED", "COMPLETED"].includes(s)) {
+    return "successful";
+  }
+  if (["FAILED", "CANCELLED", "CANCELED", "EXPIRED", "REJECTED"].includes(s)) {
+    return "failed";
+  }
+  return "pending";
+}
+
+export function mapBooking(b) {
+  if (!b) return null;
+  const courtObj = b.court && typeof b.court === "object" ? b.court : null;
+  return {
+    id: b.id,
+    courtId: b.courtId ?? courtObj?.id ?? null,
+    courtName: b.courtName || courtObj?.name || "Court",
+    sport: b.sport || courtObj?.sport?.name || courtObj?.sport || "",
+    location: b.location || courtObj?.location || "",
+    date: b.date || b.bookingDate || "",
+    startTime: shortTime(b.startTime || b.time || ""),
+    endTime: shortTime(b.endTime || ""),
+    durationHours: b.durationHours ?? b.duration ?? 1,
+    totalPrice: b.totalPrice ?? b.total ?? b.amount ?? null,
+    status: String(b.status || "PENDING").toUpperCase(),
+    paymentId: b.paymentId ?? b.payment?.id ?? null,
+    paymentMethod:
+      b.paymentMethod || b.payment?.method || b.payment?.paymentMethod || "",
+    paymentStatus: normalizePaymentStatus(
+      b.paymentStatus || b.payment?.status || b.status
+    ),
+  };
+}
+
+export function mapPayment(p) {
+  if (!p) return null;
+  return {
+    id: p.id,
+    bookingId: p.bookingId ?? p.booking?.id ?? null,
+    method: p.method || p.paymentMethod || p.provider || "-",
+    amount: p.amount ?? p.totalPrice ?? p.total ?? null,
+    status: normalizePaymentStatus(p.status),
+    rawStatus: String(p.status || "PENDING").toUpperCase(),
+    paidAt: p.paidAt || p.updatedAt || p.createdAt || null,
+  };
+}
+
+export function mapUser(u) {
+  if (!u) return null;
+  return {
+    id: u.id,
+    name: u.name || u.fullName || "",
+    email: u.email || "",
+    phone: u.phone || u.phoneNumber || "",
+    role: String(u.role || "USER").toUpperCase(),
   };
 }

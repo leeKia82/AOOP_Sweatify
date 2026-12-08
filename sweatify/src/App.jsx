@@ -7,6 +7,9 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Courts from "./pages/Courts";
 import Booking from "./pages/Booking";
+import PaymentConfirmation from "./pages/PaymentConfirmation";
+import Profile from "./pages/Profile";
+import AdminCourts from "./pages/AdminCourts";
 
 // A page wrapped in <RequireAuth> can only be opened when logged in.
 // Otherwise the user is sent to /login, and after logging in comes back here.
@@ -16,6 +19,26 @@ function RequireAuth({ children }) {
 
   if (!isLoggedIn) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const { isLoggedIn, isAdmin, authLoading } = useAuth();
+  const location = useLocation();
+
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  if (authLoading) {
+    return (
+      <main className="page">
+        <div className="state-box">Checking permissions...</div>
+      </main>
+    );
+  }
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
   }
   return children;
 }
@@ -58,15 +81,21 @@ export default function App() {
           />
         </Route>
 
+        <Route
+          path="/bookings/:id/confirmation"
+          element={
+            <RequireAuth>
+              <PaymentConfirmation />
+            </RequireAuth>
+          }
+        />
+
         {/* Your friend's part (replace SimplePage with their real page) */}
         <Route
           path="/profile"
           element={
             <RequireAuth>
-              <SimplePage
-                title="Profile"
-                text="This page is built in a later step."
-              />
+              <Profile />
             </RequireAuth>
           }
         />
@@ -79,6 +108,15 @@ export default function App() {
               title="404 - Page not found"
               text="This page does not exist."
             />
+          }
+        />
+
+        <Route
+          path="/admin/courts"
+          element={
+            <RequireAdmin>
+              <AdminCourts />
+            </RequireAdmin>
           }
         />
       </Routes>

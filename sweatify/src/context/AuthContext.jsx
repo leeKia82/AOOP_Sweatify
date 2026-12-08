@@ -1,17 +1,63 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { getMe, mapUser } from "../api/api";
 
 // The name we save the token under in the browser's localStorage.
-// Everyone on the team must use this same name (the api helper in Step 2 reads it too).
 export const TOKEN_KEY = "sweatify_token";
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  // Read the saved token once when the app starts, so the user stays
-  // logged in after refreshing the page.
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+function parseJwtRole(token) {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const decoded = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    const rawRole =
+      decoded.role ||
+      (Array.isArray(decoded.roles) ? decoded.roles[0] : null) ||
+      (Array.isArray(decoded.authorities) ? decoded.authorities[0] : null);
+    return rawRole ? String(rawRole).toUpperCase() : null;
+  } catch {
+    return null;
+  }
+}
 
-  // Step 2 (Login / Sign Up) will call this after the backend returns a token.
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(() =>
+    Boolean(localStorage.getItem(TOKEN_KEY))
+  );
+
+  useEffect(() => {
+    let ignore = false;
+
+    if (!token) {
+      setUser(null);
+      setAuthLoading(false);
+      return;
+    }
+
+    setAuthLoading(true);
+    getMe()
+      .then((data) => {
+        if (!ignore) {
+          setUser(mapUser(data));
+          setAuthLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          const jwtRole = parseJwtRole(token);
+          setUser(jwtRole ? { role: jwtRole } : null);
+          setAuthLoading(false);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [token]);
+
   function login(newToken) {
     localStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
@@ -20,14 +66,26 @@ export function AuthProvider({ children }) {
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
+    setUser(null);
   }
 
-  const value = { token, isLoggedIn: Boolean(token), login, logout };
+  const role = user?.role || (token ? parseJwtRole(token) : null) || "USER";
+  const isAdmin = role === "ADMIN" || role === "ROLE_ADMIN";
+
+  const value = {
+    token,
+    user,
+    role,
+    isAdmin,
+    authLoading,
+    isLoggedIn: Boolean(token),
+    login,
+    logout,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// Any component can write:  const { isLoggedIn, logout } = useAuth();
 export function useAuth() {
   return useContext(AuthContext);
 }

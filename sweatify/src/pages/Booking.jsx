@@ -145,7 +145,8 @@ export default function Booking() {
         bookingId: booking.id,
         method: selectedMethod,
       });
-      setPayment(result || { status: "PENDING" });
+      const paymentQuery = result?.id ? `?paymentId=${result.id}` : "";
+      navigate(`/bookings/${booking.id}/confirmation${paymentQuery}`);
     } catch (err) {
       setFormError(err.message);
     } finally {
