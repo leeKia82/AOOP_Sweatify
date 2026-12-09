@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
@@ -19,8 +20,10 @@ import "./Profile.css";
 
 function formatCurrency(value) {
   if (value === null || value === undefined || value === "") return "-";
+
   const num = Number(value);
   if (Number.isNaN(num)) return String(value);
+
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
@@ -35,13 +38,24 @@ export default function Profile() {
   const communitiesResult = useFetch(getMyCommunities, []);
 
   const user = mapUser(userResult.data);
+
+  // Extract individual values to prevent unnecessary useEffect executions.
+  const userName = user?.name || "";
+  const userEmail = user?.email || "";
+  const userPhone = user?.phone || "";
+  const hasUser = Boolean(user);
+
   const summary = summaryResult.data || null;
   const bookings = toList(bookingsResult.data).map(mapBooking);
   const myCommunities = toList(communitiesResult.data).map(mapCommunity);
 
   // Edit profile state
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+  });
   const [saving, setSaving] = useState(false);
   const [profileError, setProfileError] = useState(null);
   const [profileSuccess, setProfileSuccess] = useState(null);
@@ -61,24 +75,27 @@ export default function Profile() {
   const [leavingId, setLeavingId] = useState(null);
   const [actionError, setActionError] = useState(null);
 
+  // Update the form when the user's details change.
   useEffect(() => {
-    if (user && !editing) {
+    if (hasUser && !editing) {
       setForm({
-        name: user.name || "",
-        email: user.email || "",
-        phone: user.phone || "",
+        name: userName,
+        email: userEmail,
+        phone: userPhone,
       });
     }
-  }, [user, editing]);
+  }, [hasUser, userName, userEmail, userPhone, editing]);
 
   function startEdit() {
     setProfileError(null);
     setProfileSuccess(null);
+
     setForm({
       name: user?.name || "",
       email: user?.email || "",
       phone: user?.phone || "",
     });
+
     setEditing(true);
   }
 
@@ -93,12 +110,14 @@ export default function Profile() {
     }
 
     setSaving(true);
+
     try {
       await updateMe({
         name: form.name.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
       });
+
       setEditing(false);
       setProfileSuccess("Profile details updated.");
       userResult.reload();
@@ -118,23 +137,31 @@ export default function Profile() {
       setPwError("Please enter your current password and new password.");
       return;
     }
+
     if (pwForm.newPassword.length < 6) {
       setPwError("New password must be at least 6 characters.");
       return;
     }
+
     if (pwForm.newPassword !== pwForm.confirmPassword) {
       setPwError("New password and confirmation do not match.");
       return;
     }
 
     setPwSaving(true);
+
     try {
       await changeMyPassword({
         currentPassword: pwForm.currentPassword,
         newPassword: pwForm.newPassword,
       });
+
       setPwSuccess("Password updated successfully.");
-      setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+      setPwForm({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
     } catch (err) {
       setPwError(err.message);
     } finally {
@@ -143,9 +170,13 @@ export default function Profile() {
   }
 
   async function handleCancelBooking(bookingId) {
-    if (!window.confirm("Are you sure you want to cancel this booking?")) return;
+    if (!window.confirm("Are you sure you want to cancel this booking?")) {
+      return;
+    }
+
     setActionError(null);
     setCancellingId(bookingId);
+
     try {
       await cancelBooking(bookingId);
       bookingsResult.reload();
@@ -158,9 +189,13 @@ export default function Profile() {
   }
 
   async function handleLeaveCommunity(communityId) {
-    if (!window.confirm("Leave this community?")) return;
+    if (!window.confirm("Leave this community?")) {
+      return;
+    }
+
     setActionError(null);
     setLeavingId(communityId);
+
     try {
       await leaveCommunity(communityId);
       communitiesResult.reload();
@@ -174,6 +209,7 @@ export default function Profile() {
 
   const totalBookingsCount =
     summary?.totalBookings ?? summary?.bookingsCount ?? bookings.length;
+
   const totalCommunitiesCount =
     summary?.totalCommunities ??
     summary?.communitiesCount ??
@@ -182,9 +218,12 @@ export default function Profile() {
   return (
     <main className="page">
       <div className="section-label">Member Overview</div>
+
       <h1 className="page-title">My Profile & Activity</h1>
+
       <p className="page-sub">
-        Manage your personal details, security settings, court bookings, and joined communities.
+        Manage your personal details, security settings, court bookings,
+        and joined communities.
       </p>
 
       {/* Summary Cards */}
@@ -207,6 +246,7 @@ export default function Profile() {
           >
             {totalBookingsCount}
           </div>
+
           <div
             style={{
               fontSize: "0.8rem",
@@ -231,6 +271,7 @@ export default function Profile() {
           >
             {totalCommunitiesCount}
           </div>
+
           <div
             style={{
               fontSize: "0.8rem",
@@ -251,6 +292,7 @@ export default function Profile() {
           <section className="profile-card">
             <div className="profile-card-header">
               <h2 className="profile-card-title">Personal Details</h2>
+
               {!editing && user && (
                 <button
                   type="button"
@@ -267,6 +309,7 @@ export default function Profile() {
                 {profileSuccess}
               </p>
             )}
+
             {profileError && (
               <p
                 className="alert-error"
@@ -281,7 +324,10 @@ export default function Profile() {
               <div className="state-box">Loading profile...</div>
             ) : userResult.error || !user ? (
               <div className="state-box is-error">
-                <p>{userResult.error || "Could not load profile details."}</p>
+                <p>
+                  {userResult.error || "Could not load profile details."}
+                </p>
+
                 <button
                   type="button"
                   className="btn btn-ghost"
@@ -296,18 +342,23 @@ export default function Profile() {
                   <label className="form-label" htmlFor="prof-name">
                     Full Name
                   </label>
+
                   <input
                     id="prof-name"
                     type="text"
                     className="form-input"
                     value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, name: e.target.value })
+                    }
                   />
                 </div>
+
                 <div className="form-group">
                   <label className="form-label" htmlFor="prof-email">
                     Email Address
                   </label>
+
                   <input
                     id="prof-email"
                     type="email"
@@ -318,10 +369,12 @@ export default function Profile() {
                     }
                   />
                 </div>
+
                 <div className="form-group">
                   <label className="form-label" htmlFor="prof-phone">
                     Phone Number
                   </label>
+
                   <input
                     id="prof-phone"
                     type="tel"
@@ -332,6 +385,7 @@ export default function Profile() {
                     }
                   />
                 </div>
+
                 <div className="profile-edit-actions">
                   <button
                     type="button"
@@ -341,6 +395,7 @@ export default function Profile() {
                   >
                     Cancel
                   </button>
+
                   <button
                     type="submit"
                     className="btn btn-lime"
@@ -356,10 +411,12 @@ export default function Profile() {
                   <label>Full Name</label>
                   <p>{user.name || "-"}</p>
                 </div>
+
                 <div className="profile-info-item">
                   <label>Email</label>
                   <p>{user.email || "-"}</p>
                 </div>
+
                 <div className="profile-info-item">
                   <label>Phone Number</label>
                   <p>{user.phone || "-"}</p>
@@ -379,6 +436,7 @@ export default function Profile() {
                 {pwSuccess}
               </p>
             )}
+
             {pwError && (
               <p
                 className="alert-error"
@@ -394,6 +452,7 @@ export default function Profile() {
                 <label className="form-label" htmlFor="pw-current">
                   Current Password
                 </label>
+
                 <input
                   id="pw-current"
                   type="password"
@@ -409,6 +468,7 @@ export default function Profile() {
                 <label className="form-label" htmlFor="pw-new">
                   New Password
                 </label>
+
                 <input
                   id="pw-new"
                   type="password"
@@ -424,6 +484,7 @@ export default function Profile() {
                 <label className="form-label" htmlFor="pw-confirm">
                   Confirm New Password
                 </label>
+
                 <input
                   id="pw-confirm"
                   type="password"
@@ -458,6 +519,7 @@ export default function Profile() {
           <section>
             <div className="profile-card-header">
               <h2 className="profile-card-title">My Bookings</h2>
+
               <Link to="/courts" className="btn btn-lime">
                 + Book a Court
               </Link>
@@ -472,6 +534,7 @@ export default function Profile() {
             ) : bookings.length === 0 ? (
               <div className="state-box">
                 <p>You do not have any court bookings yet.</p>
+
                 <Link to="/courts" className="btn btn-lime">
                   Explore Courts
                 </Link>
@@ -485,7 +548,10 @@ export default function Profile() {
                     "FAILED",
                     "EXPIRED",
                   ].includes(b.status);
-                  const canCancel = !isCancelled && b.status !== "COMPLETED";
+
+                  const canCancel =
+                    !isCancelled && b.status !== "COMPLETED";
+
                   const timeText = b.endTime
                     ? `${b.startTime} - ${b.endTime}`
                     : `${b.startTime} (${b.durationHours}h)`;
@@ -494,6 +560,7 @@ export default function Profile() {
                     <article key={b.id} className="booking-item-card">
                       <div className="booking-item-main">
                         <h3>{b.courtName}</h3>
+
                         <p className="booking-item-meta">
                           Booking #{b.id}
                           {b.sport ? ` · ${b.sport}` : ""}
@@ -501,10 +568,12 @@ export default function Profile() {
                           Date: <strong>{b.date || "-"}</strong> · Time:{" "}
                           <strong>{timeText}</strong>
                         </p>
+
                         <div className="booking-item-badges">
                           <span className="mini-badge">
                             Booking: {b.status}
                           </span>
+
                           <span className={`mini-badge is-${b.paymentStatus}`}>
                             Payment: {b.paymentStatus}
                           </span>
@@ -515,6 +584,7 @@ export default function Profile() {
                         <div className="booking-item-price">
                           {formatCurrency(b.totalPrice)}
                         </div>
+
                         <div className="booking-item-actions">
                           <Link
                             to={`/bookings/${b.id}/confirmation`}
@@ -522,6 +592,7 @@ export default function Profile() {
                           >
                             Details
                           </Link>
+
                           {canCancel && (
                             <button
                               type="button"
@@ -547,6 +618,7 @@ export default function Profile() {
           <section>
             <div className="profile-card-header">
               <h2 className="profile-card-title">My Communities</h2>
+
               <Link to="/communities" className="btn btn-ghost">
                 Browse Squads
               </Link>
@@ -556,11 +628,12 @@ export default function Profile() {
               <div className="state-box">Loading your communities...</div>
             ) : communitiesResult.error ? (
               <div className="state-box is-error">
-                <p>Could not load communities: {communitiesResult.error}</p>
+                <p>Could not load your communities: {communitiesResult.error}</p>
               </div>
             ) : myCommunities.length === 0 ? (
               <div className="state-box">
                 <p>You have not joined any sports communities yet.</p>
+
                 <Link to="/communities" className="btn btn-lime">
                   Join a Community
                 </Link>
@@ -571,11 +644,13 @@ export default function Profile() {
                   <article key={c.id} className="booking-item-card">
                     <div className="booking-item-main">
                       <h3>{c.name}</h3>
+
                       <p className="booking-item-meta">
                         {c.sport}
                         {c.city ? ` · ${c.city}` : ""} · {c.memberCount} members
                       </p>
                     </div>
+
                     <div className="booking-item-actions">
                       <button
                         type="button"

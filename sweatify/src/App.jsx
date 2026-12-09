@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
@@ -13,8 +14,16 @@ import AdminCourts from "./pages/AdminCourts";
 import Communities from "./pages/Communities";
 import AdminCommunities from "./pages/AdminCommunities";
 import AboutContact from "./pages/AboutContact";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
 
 // A page wrapped in <RequireAuth> can only be opened when logged in.
 // Otherwise the user is sent to /login, and after logging in comes back here.
@@ -63,6 +72,7 @@ function SimplePage({ title, text }) {
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Navbar />
 
       <Routes>
@@ -127,8 +137,6 @@ export default function App() {
 
         <Route path="/about" element={<AboutContact />} />
         <Route path="/contact" element={<AboutContact />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
 
         {/* Anything else */}
         <Route

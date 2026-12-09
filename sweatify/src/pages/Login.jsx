@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { loginRequest } from "../api/api";
 import AuthShell from "../components/AuthShell";
-import SocialAuthButtons from "../components/SocialAuthButtons";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,7 +15,6 @@ export default function Login() {
   // go back to that page after logging in. Otherwise go to Home.
   const from = location.state && location.state.from;
   const redirectTo = from ? from.pathname + (from.search || "") : "/";
-  const justRegistered = Boolean(location.state && location.state.registered);
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({}); // messages under each field
@@ -53,8 +51,8 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const token = await loginRequest(form.email.trim(), form.password);
-      login(token); // saves the token (AuthContext) so the app knows we are logged in
+      const auth = await loginRequest(form.email.trim(), form.password);
+      login(auth.accessToken, auth.user);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setSubmitError(err.message);
@@ -69,9 +67,6 @@ export default function Login() {
       title="Welcome Back 👋"
       text="Log in to book courts, shop and join the community."
     >
-      {justRegistered && (
-        <p className="alert-ok">Account created. Please log in.</p>
-      )}
       {submitError && (
         <p className="alert-error" role="alert">
           {submitError}
@@ -111,21 +106,11 @@ export default function Login() {
             onChange={handleChange}
           />
           {errors.password && <p className="field-error">{errors.password}</p>}
-          <div style={{ textAlign: "right", marginTop: 8 }}>
-            <Link
-              to="/forgot-password"
-              style={{ fontSize: "0.85rem", color: "var(--sky)" }}
-            >
-              Forgot password?
-            </Link>
-          </div>
         </div>
 
         <button type="submit" className="btn-auth" disabled={loading}>
           {loading ? "Logging in..." : "Log in →"}
         </button>
-
-        <SocialAuthButtons />
       </form>
 
       <p className="auth-switch">

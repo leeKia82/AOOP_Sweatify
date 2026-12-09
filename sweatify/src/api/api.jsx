@@ -58,32 +58,43 @@ async function request(path, { method = "GET", body } = {}) {
 
 // ---------- Step 2: Login and Sign Up ----------
 
-// The token may be called token / accessToken / jwt. Add your backend's name here if needed.
-function extractToken(data) {
-  return (data && (data.token || data.accessToken || data.jwt)) || null;
+function requireAccessToken(data) {
+  if (!data || !data.accessToken) {
+    throw new ApiError("The server did not return an access token.", 0);
+  }
+  return data;
 }
 
-// POST /api/auth/login  -> returns the token string
+// POST /api/auth/login -> returns accessToken, tokenType, expiresIn, and user.
 export async function loginRequest(email, password) {
   const data = await request("/auth/login", {
     method: "POST",
     body: { email, password },
   });
-  const token = extractToken(data);
-  if (!token)
-    throw new ApiError("Login worked, but the server did not send a token.", 0);
-  return token;
+  return requireAccessToken(data);
 }
 
-// POST /api/auth/register  -> returns a token if the backend logs the user in
-// straight away, otherwise null (then we send the user to the login page).
-export async function registerRequest({ name, email, phone, password }) {
-  // TODO: confirm with your backend teammate that the field is called "phone"
+// POST /api/auth/register -> returns accessToken, tokenType, expiresIn, and user.
+export async function registerRequest({
+  email,
+  password,
+  firstName,
+  lastName,
+  phone,
+  homeCity,
+}) {
   const data = await request("/auth/register", {
     method: "POST",
-    body: { name, email, phone, password },
+    body: {
+      email,
+      password,
+      ...(firstName ? { firstName } : {}),
+      ...(lastName ? { lastName } : {}),
+      ...(phone ? { phone } : {}),
+      ...(homeCity ? { homeCity } : {}),
+    },
   });
-  return extractToken(data);
+  return requireAccessToken(data);
 }
 
 // ---------- Step 3: Browse and search courts ----------
@@ -133,11 +144,15 @@ export const getPayment = (id) => request(`/payments/${id}`);
 
 export const getMe = () => request("/users/me");
 
-export const updateMe = ({ name, email, phone }) =>
-  request("/users/me", {
+export const updateMe = ({ name, email, phone }) => {
+  if (!email || !email.trim()) {
+    throw new ApiError("Email is required to update your profile.", 400);
+  }
+  return request("/users/me", {
     method: "PUT",
-    body: { name, email, phone },
+    body: { name, email: email.trim(), phone },
   });
+};
 
 export const getMyBookings = () => request("/users/me/bookings");
 
@@ -180,8 +195,15 @@ export const getCommunity = (id) => request(`/communities/${id}`);
 export const getCommunityNextEvent = (id) =>
   request(`/communities/${id}/events/next`);
 
-export const joinCommunity = (id) =>
-  request(`/communities/${id}/members`, { method: "POST" });
+export const joinCommunity = (id, userId) => {
+  if (userId === null || userId === undefined || String(userId).trim() === "") {
+    throw new ApiError("Could not identify the signed-in user.", 0);
+  }
+  return request(
+    `/communities/${id}/members?userId=${encodeURIComponent(userId)}`,
+    { method: "POST" },
+  );
+};
 
 export const leaveCommunity = (id) =>
   request(`/communities/${id}/members/me`, { method: "DELETE" });
@@ -214,24 +236,6 @@ export const sendContactMessage = (payload) =>
 
 
   // ---------- Phase 2D & 2E: Account Extras, Advanced Profile & Admin Overview ----------
-
-export const socialAuthRequest = (provider, tokenPayload = {}) =>
-  request(`/auth/social/${encodeURIComponent(provider)}`, {
-    method: "POST",
-    body: tokenPayload,
-  });
-
-export const forgotPasswordRequest = (email) =>
-  request("/auth/forgot-password", {
-    method: "POST",
-    body: { email },
-  });
-
-export const resetPasswordRequest = ({ token, newPassword }) =>
-  request("/auth/reset-password", {
-    method: "POST",
-    body: { token, newPassword },
-  });
 
 export const changeMyPassword = ({ currentPassword, newPassword }) =>
   request("/users/me/password", {
@@ -368,7 +372,10 @@ export function mapUser(u) {
   if (!u) return null;
   return {
     id: u.id,
-    name: u.name || u.fullName || "",
+    name:
+      u.name ||
+      u.fullName ||
+      [u.firstName, u.lastName].filter(Boolean).join(" "),
     email: u.email || "",
     phone: u.phone || u.phoneNumber || "",
     role: String(u.role || "USER").toUpperCase(),

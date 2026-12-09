@@ -27,7 +27,7 @@ const DEFAULT_SPORTS = [
 ];
 
 export default function Communities() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const navigate = useNavigate();
 
   const [selectedSport, setSelectedSport] = useState("");
@@ -84,7 +84,7 @@ export default function Communities() {
     setActionMessage(null);
     setActionLoading(true);
     try {
-      await joinCommunity(activeCommunityId);
+      await joinCommunity(activeCommunityId, user?.id);
       setActionMessage("Membership confirmed! Welcome to the community.");
       detailResult.reload();
       listResult.reload();
@@ -135,14 +135,8 @@ export default function Communities() {
             <div className="comm-stat-label">Total Members</div>
           </div>
           <div className="comm-stat-card">
-            <div className="comm-stat-value">{stats.upcomingEvents ?? "-"}</div>
-            <div className="comm-stat-label">Upcoming Sessions</div>
-          </div>
-          <div className="comm-stat-card">
-            <div className="comm-stat-value">
-              {stats.sportsCovered ?? sports.length}
-            </div>
-            <div className="comm-stat-label">Sports Covered</div>
+            <div className="comm-stat-value">{stats.totalOrganizers ?? "-"}</div>
+            <div className="comm-stat-label">Community Organizers</div>
           </div>
         </div>
       )}

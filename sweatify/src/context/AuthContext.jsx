@@ -58,9 +58,10 @@ export function AuthProvider({ children }) {
     };
   }, [token]);
 
-  function login(newToken) {
-    localStorage.setItem(TOKEN_KEY, newToken);
-    setToken(newToken);
+  function login(accessToken, authUser) {
+    localStorage.setItem(TOKEN_KEY, accessToken);
+    if (authUser) setUser(mapUser(authUser));
+    setToken(accessToken);
   }
 
   function logout() {

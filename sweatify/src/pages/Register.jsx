@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { registerRequest } from "../api/api";
 import AuthShell from "../components/AuthShell";
-import SocialAuthButtons from "../components/SocialAuthButtons";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?\d{8,15}$/; // digits only, 8 to 15 long, optional + at the start
@@ -17,6 +16,7 @@ export default function Register() {
     lastName: "",
     email: "",
     phone: "",
+    homeCity: "",
     password: "",
   });
   const [errors, setErrors] = useState({});
@@ -31,17 +31,15 @@ export default function Register() {
 
   function validate() {
     const found = {};
-    if (!form.firstName.trim()) {
-      found.firstName = "First name is required.";
-    }
     if (!form.email.trim()) {
       found.email = "Email is required.";
     } else if (!EMAIL_PATTERN.test(form.email.trim())) {
       found.email = "Enter a valid email address.";
     }
-    if (!form.phone.trim()) {
-      found.phone = "Phone number is required.";
-    } else if (!PHONE_PATTERN.test(form.phone.replace(/[\s-]/g, ""))) {
+    if (
+      form.phone.trim() &&
+      !PHONE_PATTERN.test(form.phone.replace(/[\s-]/g, ""))
+    ) {
       found.phone = "Enter a valid phone number, like 081234567890.";
     }
     if (!form.password) {
@@ -62,22 +60,17 @@ export default function Register() {
 
     setLoading(true);
     try {
-      const token = await registerRequest({
-        // The design has two name fields; the API takes one "name".
-        name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
+      const auth = await registerRequest({
         email: form.email.trim(),
-        phone: form.phone.replace(/[\s-]/g, ""),
         password: form.password,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        phone: form.phone.replace(/[\s-]/g, ""),
+        homeCity: form.homeCity.trim(),
       });
 
-      if (token) {
-        // The backend logged us in already: save the token and go to Home.
-        login(token);
-        navigate("/", { replace: true });
-      } else {
-        // No token: send the user to the login page with a success message.
-        navigate("/login", { replace: true, state: { registered: true } });
-      }
+      login(auth.accessToken, auth.user);
+      navigate("/", { replace: true });
     } catch (err) {
       setSubmitError(err.message);
     } finally {
@@ -118,12 +111,12 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="name-row">
-          {field("firstName", "First name", {
+          {field("firstName", "First name (optional)", {
             type: "text",
             autoComplete: "given-name",
             placeholder: "First name...",
           })}
-          {field("lastName", "Last name", {
+          {field("lastName", "Last name (optional)", {
             type: "text",
             autoComplete: "family-name",
             placeholder: "Last name...",
@@ -137,7 +130,12 @@ export default function Register() {
         {field("phone", "Phone number", {
           type: "tel",
           autoComplete: "tel",
-          placeholder: "+62 812...",
+          placeholder: "Optional",
+        })}
+        {field("homeCity", "Home city", {
+          type: "text",
+          autoComplete: "address-level2",
+          placeholder: "Optional",
         })}
         {field("password", "Password", {
           type: "password",
@@ -148,8 +146,6 @@ export default function Register() {
         <button type="submit" className="btn-auth orange" disabled={loading}>
           {loading ? "Creating account..." : "Create Account →"}
         </button>
-
-        <SocialAuthButtons />
       </form>
 
       <p className="auth-switch">
