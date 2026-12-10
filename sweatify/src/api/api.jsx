@@ -272,11 +272,18 @@ export function mapCourt(c) {
   return {
     id: c.id,
     name: c.name,
-    sport: c.sport && typeof c.sport === "object" ? c.sport.name : c.sport,
+    sport: c.sport && typeof c.sport === "object"
+      ? c.sport.name
+      : c.sport,
     location: c.location || c.address || c.city || "",
-    pricePerHour: c.pricePerHour ?? c.price_per_hour ?? c.price ?? null,
+    pricePerHour:
+      c.hourlyRate ??
+      c.pricePerHour ??
+      c.price_per_hour ??
+      c.price ??
+      null,
     image: c.imageUrl || c.image || c.photoUrl || "",
-    rating: c.rating ?? null, // only shown when the API sends it
+    rating: c.rating ?? null,
   };
 }
 
