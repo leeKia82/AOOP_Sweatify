@@ -166,7 +166,39 @@ export const updateMe = ({ name, email, phone }) => {
   });
 };
 
-export const getMyBookings = () => request("/users/me/bookings");
+export const getMyBookings = async () => {
+  const bookings = toList(
+    await request("/users/me/bookings")
+  );
+
+  // Retrieve the payment record for each booking.
+  const bookingsWithPayments = await Promise.all(
+    bookings.map(async (booking) => {
+      try {
+        const payment = await request(
+          `/payments/booking/${booking.id}`
+        );
+
+        return {
+          ...booking,
+          payment,
+        };
+      } catch (error) {
+        // A booking might not have a payment yet.
+        if (error.status === 404) {
+          return {
+            ...booking,
+            payment: null,
+          };
+        }
+
+        throw error;
+      }
+    })
+  );
+
+  return bookingsWithPayments;
+};
 
 export const cancelBooking = (id) =>
   request(`/bookings/${id}/status`, {
@@ -431,7 +463,19 @@ export function normalizePaymentStatus(rawStatus) {
 
 export function mapBooking(b) {
   if (!b) return null;
-  const courtObj = b.court && typeof b.court === "object" ? b.court : null;
+
+  const courtObj =
+    b.court && typeof b.court === "object"
+      ? b.court
+      : null;
+
+  const payment = b.payment || null;
+
+  const rawPaymentStatus =
+    b.paymentStatus ??
+    payment?.status ??
+    null;
+
   return {
     id: b.id,
     courtId: b.courtId ?? courtObj?.id ?? null,
@@ -441,15 +485,29 @@ export function mapBooking(b) {
     date: b.date || b.bookingDate || "",
     startTime: shortTime(b.startTime || b.time || ""),
     endTime: shortTime(b.endTime || ""),
-    durationHours: b.durationHours ?? b.duration ?? 1,
+
+    durationHours:
+      b.durationHours ??
+      (b.durationMinutes != null
+        ? b.durationMinutes / 60
+        : b.duration ?? 1),
+
     totalPrice: b.totalPrice ?? b.total ?? b.amount ?? null,
+
     status: String(b.status || "PENDING").toUpperCase(),
-    paymentId: b.paymentId ?? b.payment?.id ?? null,
+
+    paymentId: b.paymentId ?? payment?.id ?? null,
+
     paymentMethod:
-      b.paymentMethod || b.payment?.method || b.payment?.paymentMethod || "",
-    paymentStatus: normalizePaymentStatus(
-      b.paymentStatus || b.payment?.status || b.status
-    ),
+      b.paymentMethod ||
+      payment?.method ||
+      payment?.paymentMethod ||
+      "",
+
+    // Never use booking status as payment status.
+    paymentStatus: rawPaymentStatus
+      ? normalizePaymentStatus(rawPaymentStatus)
+      : "unknown",
   };
 }
 

@@ -239,8 +239,8 @@ export default function Profile() {
           <div
             style={{
               fontFamily: '"Syne", sans-serif',
-              fontSize: "1.7rem",
-              fontWeight: 800,
+              fontSize: "2rem",
+              fontWeight: 500,
               color: "var(--lime)",
             }}
           >
@@ -264,8 +264,8 @@ export default function Profile() {
           <div
             style={{
               fontFamily: '"Syne", sans-serif',
-              fontSize: "1.7rem",
-              fontWeight: 800,
+              fontSize: "2rem",
+              fontWeight: 500,
               color: "var(--sky)",
             }}
           >

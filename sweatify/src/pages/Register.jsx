@@ -111,12 +111,12 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="name-row">
-          {field("firstName", "First name (optional)", {
+          {field("firstName", "First name", {
             type: "text",
             autoComplete: "given-name",
             placeholder: "First name...",
           })}
-          {field("lastName", "Last name (optional)", {
+          {field("lastName", "Last name", {
             type: "text",
             autoComplete: "family-name",
             placeholder: "Last name...",

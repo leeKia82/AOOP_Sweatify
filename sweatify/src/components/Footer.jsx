@@ -24,17 +24,17 @@ export default function Footer() {
         <div className="footer-col">
           <h4>Platform</h4>
           <Link to="/courts">Book Court</Link>
-          <span>Shop</span>
+          {/* <span>Shop</span> */}
           <span>Community</span>
-          <span>Konsultasi</span>
+          {/* <span>Konsultasi</span> */}
         </div>
 
         <div className="footer-col">
           <h4>Support</h4>
           <span>About Us</span>
           <span>Contact</span>
-          <span>Feedback</span>
-          <span>FAQ</span>
+          {/* <span>Feedback</span>
+          <span>FAQ</span> */}
         </div>
 
         <div className="footer-col">

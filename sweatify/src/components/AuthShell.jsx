@@ -20,7 +20,7 @@ export default function AuthShell({ variant, title, text, children }) {
         <p className="auth-text">{text}</p>
 
         {/* Social login is not part of the API yet, so these are disabled. */}
-        <div className="social-btns">
+        {/* <div className="social-btns">
           <button type="button" className="social-btn" disabled title="Coming soon">
             🔵 Google
           </button>
@@ -28,7 +28,7 @@ export default function AuthShell({ variant, title, text, children }) {
             ⚫ Apple
           </button>
         </div>
-        <div className="or-divider">or</div>
+        <div className="or-divider">or</div> */}
 
         {children}
       </div>

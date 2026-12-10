@@ -49,9 +49,9 @@ export default function Navbar() {
       </div>
 
       <div className="nav-actions">
-        <span className="cart-icon" title="Cart">
+        {/* <span className="cart-icon" title="Cart">
           🛒<span className="cart-badge">{CART_COUNT}</span>
-        </span>
+        </span> */}
 
         {isLoggedIn ? (
           <>
