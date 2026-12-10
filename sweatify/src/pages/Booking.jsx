@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import useFetch from "../hooks/useFetch";
 import {
@@ -18,6 +19,7 @@ import TimeSlotPicker from "../components/TimeSlotPicker";
 import PriceSummary from "../components/PriceSummary";
 import PaymentMethodList from "../components/PaymentMethodList";
 import "./Booking.css";
+
 
 const DURATIONS = [1, 2, 3, 4]; // hours the user can choose
 
@@ -63,6 +65,8 @@ export default function Booking() {
   const { id } = useParams(); // the court id from the URL: /courts/:id/book
   const navigate = useNavigate();
   const { search } = useLocation();
+
+  const { user } = useAuth();
   const closeModal = () => navigate({ pathname: "/courts", search });
 
   // What the user chooses
@@ -88,7 +92,7 @@ export default function Booking() {
   const methodsResult = useFetch(getPaymentMethods, []);
 
   const court = courtResult.data ? mapCourt(courtResult.data) : null;
-  const slots = mapSlots(availabilityResult.data);
+  const slots = mapSlots(availabilityResult.data, duration);
   const quote = mapQuote(quoteResult.data);
   const methods = toList(methodsResult.data).map(mapPaymentMethod);
 
@@ -105,6 +109,7 @@ export default function Booking() {
   }
   function changeDuration(value) {
     setDuration(Number(value));
+    setSelectedSlot("");
     setCreatedBooking(null);
   }
 
@@ -133,11 +138,11 @@ export default function Booking() {
       if (!booking) {
         booking = await createBooking({
           courtId: id,
-          date,
+          userId: user?.id,
+          bookingDate: date,
           startTime: selectedSlot,
-          durationHours: duration,
+          durationMinutes: duration * 60,
         });
-        setCreatedBooking(booking);
       }
 
       // Step 5 of the flow: start the payment for that booking

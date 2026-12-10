@@ -124,10 +124,22 @@ export const getQuote = (courtId, durationHours) =>
 export const getPaymentMethods = () => request("/payment-methods");
 
 // TODO: confirm the body fields of POST /api/bookings with your backend teammate
-export const createBooking = ({ courtId, date, startTime, durationHours }) =>
+export const createBooking = ({
+  courtId,
+  userId,
+  bookingDate,
+  startTime,
+  durationMinutes,
+}) =>
   request("/bookings", {
     method: "POST",
-    body: { courtId, date, startTime, durationHours },
+    body: {
+      courtId,
+      userId,
+      bookingDate,
+      startTime,
+      durationMinutes,
+    },
   });
 
 // TODO: confirm the body fields of POST /api/payments with your backend teammate
@@ -292,23 +304,102 @@ function shortTime(t) {
   return t ? String(t).slice(0, 5) : "";
 }
 
-export function mapSlots(data) {
-  const list = Array.isArray(data)
-    ? data
-    : (data && (data.slots || data.availableSlots)) || [];
-  return list.map((s) => {
-    if (typeof s === "string") {
-      return { value: s, label: shortTime(s), available: true };
-    }
-    const start = s.startTime ?? s.start ?? s.time;
-    const end = s.endTime ?? s.end;
-    return {
-      value: start,
-      label: end ? `${shortTime(start)} - ${shortTime(end)}` : shortTime(start),
-      available: s.available ?? s.isAvailable ?? true,
-    };
-  });
+
+// Convert HH:mm into minutes since midnight.
+function timeToMinutes(value) {
+  if (!value) return null;
+
+  const match = /^(\d{2}):(\d{2})/.exec(String(value));
+
+  if (!match) return null;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+
+  if (hours > 23 || minutes > 59) return null;
+
+  return hours * 60 + minutes;
 }
+
+// Convert minutes since midnight into HH:mm.
+function minutesToTime(value) {
+  const hours = Math.floor(value / 60);
+  const minutes = value % 60;
+
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+// Generate booking slots using operating hours and existing bookings.
+export function mapSlots(data, durationHours = 1) {
+  if (!data) return [];
+
+  // Do not generate slots when the court is unavailable.
+  if (
+    data.courtAvailability &&
+    String(data.courtAvailability).toUpperCase() !== "AVAILABLE"
+  ) {
+    return [];
+  }
+
+  const opening = timeToMinutes(data.openingTime);
+  const closing = timeToMinutes(data.closingTime);
+
+  const interval = Number(data.slotIntervalMinutes);
+  const durationMinutes = Number(durationHours) * 60;
+
+  // Validate schedule configuration.
+  if (
+    opening === null ||
+    closing === null ||
+    closing <= opening ||
+    !Number.isInteger(interval) ||
+    interval <= 0 ||
+    !Number.isFinite(durationMinutes) ||
+    durationMinutes <= 0
+  ) {
+    return [];
+  }
+
+  const bookedSlots = Array.isArray(data.bookedSlots)
+    ? data.bookedSlots
+    : [];
+
+  const slots = [];
+
+  // Generate every valid starting time.
+  for (
+    let start = opening;
+    start + durationMinutes <= closing;
+    start += interval
+  ) {
+    const end = start + durationMinutes;
+
+    // Check whether this time range overlaps an existing booking.
+    const isBooked = bookedSlots.some((booking) => {
+      const bookedStart = timeToMinutes(booking.startTime);
+      const bookedEnd = timeToMinutes(booking.endTime);
+
+      if (bookedStart === null || bookedEnd === null) {
+        return false;
+      }
+
+      // Two time ranges overlap if each starts before the other ends.
+      return start < bookedEnd && bookedStart < end;
+    });
+
+    const startTime = minutesToTime(start);
+    const endTime = minutesToTime(end);
+
+    slots.push({
+      value: startTime,
+      label: `${startTime} - ${endTime}`,
+      available: !isBooked,
+    });
+  }
+
+  return slots;
+}
+
 
 export function mapQuote(q) {
   if (!q) return null;
