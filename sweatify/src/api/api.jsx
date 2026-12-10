@@ -497,16 +497,54 @@ export function mapCommunity(c) {
   };
 }
 
+
 export function mapCommunityEvent(ev) {
   if (!ev) return null;
+
+  const startAt = ev.startAt ? new Date(ev.startAt) : null;
+  const endAt = ev.endAt ? new Date(ev.endAt) : null;
+
+  const validStart =
+    startAt && !Number.isNaN(startAt.getTime());
+
+  const validEnd =
+    endAt && !Number.isNaN(endAt.getTime());
+
+  const date = validStart
+    ? new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(startAt)
+    : "";
+
+  const startTime = validStart
+    ? new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(startAt)
+    : "";
+
+  const endTime = validEnd
+    ? new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(endAt)
+    : "";
+
   return {
     id: ev.id,
-    title: ev.title || ev.name || "Upcoming Session",
-    date: ev.date || ev.eventDate || "",
-    time: shortTime(ev.startTime || ev.time || ""),
-    location: ev.location || ev.venue || "",
+    title: ev.title || ev.name || "Community Event",
+    date,
+    time: startTime && endTime
+      ? `${startTime} - ${endTime}`
+      : startTime,
+    location: ev.locationText || ev.location || ev.venue || "",
   };
 }
+
 
 export function mapCommunityMember(m) {
   if (!m) return null;
