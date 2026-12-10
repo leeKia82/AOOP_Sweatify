@@ -36,25 +36,33 @@ export default function PaymentConfirmation() {
   );
   const payment = mapPayment(paymentResult.data);
 
-  const status = payment?.status || booking?.paymentStatus || "pending";
+  const rawStatus = payment?.status || booking?.paymentStatus;
 
-  const statusInfo = {
-    successful: {
-      badge: "Payment Successful",
-      title: "Booking Confirmed!",
-      desc: "Your payment has been confirmed by the server. See you on the court!",
-    },
-    pending: {
-      badge: "Payment Pending",
-      title: "Awaiting Payment Confirmation",
-      desc: "Your booking is reserved. Complete your payment or click refresh to check the latest status from the server.",
-    },
-    failed: {
-      badge: "Payment Failed",
-      title: "Payment Did Not Go Through",
-      desc: "We could not confirm your payment. Please try booking again or contact support if funds were deducted.",
-    },
-  }[status];
+const validStatuses = ["successful", "pending", "failed"];
+
+const status = validStatuses.includes(rawStatus)
+  ? rawStatus
+  : "pending";
+
+const statusInfo = {
+  successful: {
+    badge: "Payment Successful",
+    title: "Booking Confirmed!",
+    desc: "Your payment has been confirmed by the server. See you on the court!",
+  },
+
+  pending: {
+    badge: "Payment Pending",
+    title: "Awaiting Payment Confirmation",
+    desc: "Your booking is reserved. Please wait while we check your payment status.",
+  },
+
+  failed: {
+    badge: "Payment Failed",
+    title: "Payment Did Not Go Through",
+    desc: "We could not confirm your payment. Please try booking again or contact support if funds were deducted.",
+  },
+}[status];
 
   function handleRefresh() {
     bookingResult.reload();
